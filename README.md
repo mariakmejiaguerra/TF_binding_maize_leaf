@@ -58,6 +58,4 @@ why none of the notebooks ran anywhere else.
 
 ### Licence
 
-The `LICENSE` file is an MIT licence naming Breeding Insight, inherited from the template
-this repository was created from. It does not reflect the authorship of this work and needs
-to be settled before publishing.
+GPL-3.0. Copyright (C) Katherine Mejia-Guerra.

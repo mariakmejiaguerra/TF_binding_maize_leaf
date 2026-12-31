@@ -24,3 +24,40 @@ Integration of 104 ChIP-seq experiments highlights TF binding redundancy and mod
 * Maria Katherine Mejia-Guerra (mm2842@cornell.edu)
 
 Copy from this repository in BitBucket 
+
+### Repository layout
+
+```
+code/                       analysis code brought over from the Bitbucket repository
+  visualize_predictions.py  plots for the TF binding predictions
+  tfids.tsv                 the 104 TF identifiers used throughout
+  test.fasta                small input example
+  README_analyses_original.md   the original notes that came with this code
+notebooks/reports/          the R notebooks that produce Figures 1 to 4 of the paper
+notebooks/exploratory/      Jupyter notebooks: variant enrichment, k-mer importance
+                            scores and the occlusion scores behind Figure 4B
+docker/                     the RStudio image these notebooks were run in
+data/                       where the data goes (not tracked, see below)
+```
+
+### Data
+
+The data is **not** in this repository: `data/.gitignore` excludes everything in that
+folder. The notebooks read it through variables defined in their first chunk or cell, so
+nothing needs to be edited to run them somewhere else:
+
+| variable | default | holds |
+| --- | --- | --- |
+| `TF_BINDING_DATA` | `data/` | tables and `.RData` files read by the figures |
+| `TF_BINDING_MODELS` | `data/bok_models/` | the pickled bag-of-k-mers models |
+| `TF_BINDING_SEQUENCES` | `data/trimmed_length_sequences/` | the FASTA sequences for the occlusion analysis |
+| `TF_BINDING_OUTPUT` | `output/` | where the notebooks write figures |
+
+The paths used to be absolute (`/Users/mm2842/...`, including files kept in Box), which is
+why none of the notebooks ran anywhere else.
+
+### Licence
+
+The `LICENSE` file is an MIT licence naming Breeding Insight, inherited from the template
+this repository was created from. It does not reflect the authorship of this work and needs
+to be settled before publishing.

@@ -5,6 +5,18 @@ editor_options:
   chunk_output_type: inline
 ---
 
+```{r setup, echo=FALSE}
+# Paths used to be absolute (/Users/mm2842/...). They are now relative to this
+# notebook, which lives in notebooks/reports/ of the repository.
+#
+# DATA_DIR holds the tables and .RData files the figures read. The data is not
+# tracked in this repository (see data/.gitignore): point TF_BINDING_DATA at the
+# folder where you keep it, or drop the files into data/ at the repository root.
+DATA_DIR <- Sys.getenv("TF_BINDING_DATA", unset = file.path("..", "..", "data"))
+PNG_DIR <- "png_files"
+OUTPUT_DIR <- Sys.getenv("TF_BINDING_OUTPUT", unset = file.path("..", "..", "output"))
+```
+
 ```{r, echo=FALSE}
 pacman::p_load('dplyr', 'tidyr', 'gapminder',
                'ggplot2',  'ggalt',
@@ -47,7 +59,7 @@ A common limiting factor for large-scale experiments is the signal to noise rati
 The simplest statistic to describe the topology of a network is the distribution of the total number of connections for each node (i.e., the degree), which follows a Poisson distribution for random networks, and for real-world (e.g., biological) networks frequently approximates to a power-law [2]. We evaluate the in-degree distribution (Fig 3A), or number of edges towards each node, and found it to be approximated to a power-law (R^2 = 0.882, P-value < 2e-16) (Fig 3A - inset), a landmark of scale-free networks [2].
 ```{r, echo=FALSE}
 #load the graph 
-wdir = "/Users/mm2842/p_transcriptionfactors/Figures/Data/"
+wdir = file.path(DATA_DIR, "")
 xlnodes <- read.csv(paste0(wdir,"TIPs005_network_NODES.csv"), header=T, as.is=T)
 xllinks <- read.csv(paste0(wdir,"TIPs005_network_EDGES_max_value.csv"), header=T, as.is=T)
 xllinks <-xllinks %>% group_by(source,target) %>% top_n(1, abs(Weight))
@@ -119,10 +131,10 @@ ggarrange(indegree_dist, indegree_dist_qq, labels = c("3A", "3A-inset"))
 In scale-free topology, some nodes are considered critical for information flow (i.e., hubs), and appear more connected than others. We defined “hubs”, as nodes at the top percentile of the in-degree distribution (99th percentile), and obtained a set of 206 hubs-candidate genes (Supplementary figure 8A). A gene ontology (GO) analysis of the hubs-candidate genes showed statistical significant and strong enrichment for transcription regulation activity (molecular function, enrichment 4X; biological process, enrichment 4X) (Supplementary figure 8B-C), consistent with the role that hub nodes play in the transcriptional regulatory network.
 ```{r, echo=FALSE}
 #Supplementary figure 1 
-img <- png::readPNG("/Users/mm2842/p_transcriptionfactors/Figures/R_notebooks/png_files/Suppfigure3_cartoon.png")
+img <- png::readPNG(file.path(PNG_DIR, "Suppfigure3_cartoon.png"))
 cartoon_supfig1 <- grid::rasterGrob(img, interpolate=TRUE)
 
-hubs_GO <- read.delim("/Users/mm2842/p_transcriptionfactors/Figures/Data/GO_enrichment_HUBs_targets_vs_TIPs_005.tsv", sep="\t", header = TRUE)
+hubs_GO <- read.delim(file.path(DATA_DIR, "GO_enrichment_HUBs_targets_vs_TIPs_005.tsv"), sep="\t", header = TRUE)
 hubs_GO$plotval <- -1 * log10(hubs_GO$p.value)
 hubs_GO$Description = stringr::str_wrap(hubs_GO$Description, width = 10)
 
@@ -190,7 +202,7 @@ supplementary1 <- ggpubr::ggarrange(cartoon_supfig1,hubs_MF, hubs_BP, hubs_CC,
           ncol = 2, nrow = 2, labels = c("A", "B", "C","D"), 
           font.label=list(size = fontsize+2, face = "bold"))
 
-#cowplot::save_plot("/Users/mm2842/Desktop/MaizeMeeting2019/plot.pdf", supplementary1)
+#cowplot::save_plot(file.path(OUTPUT_DIR, "plot.pdf"), supplementary1)
 #to-do: learn how to use cowplot so I can have the figures in the proper format
 #http://www.sthda.com/english/wiki/wiki.php?id_contents=7930#cowplot-publication-ready-plots
 ```
@@ -219,7 +231,7 @@ ggpubr::ggarrange(hubs_CC, labels = c("D"),
 True biological networks, from food webs to protein-protein interaction networks, often exhibit topological and/or functional modularity *missing citations*.To determine topological modularity, we built a null distribution from an ensemble of random rewired graphs (H0: 1000 rewired graphs), while maintaining the number of nodes and number of edges per node, calculating for each a maximum modularity parameter [3]. This analysis shows statistically significant differences in modularity, which was large in in our graph (P-value < 0.05) versus randomly rewired ones (Supplementary figure 9). 
 
 ```{r, echo=FALSE, warning=FALSE, message=FALSE}
-modularity_rewired_res <- read.delim("/Users/mm2842/p_transcriptionfactors/Figures/Data/modularity_rewired_results.tsv", sep="\t")
+modularity_rewired_res <- read.delim(file.path(DATA_DIR, "modularity_rewired_results.tsv"), sep="\t")
 
 comm_true <- cluster_louvain(as.undirected(xltfgr))
 true_modularity<- modularity(as.undirected(xltfgr), comm_true$membership)
@@ -254,7 +266,7 @@ From a graph-theoretical point of view, we identified a total of seven modules, 
 #a meta network
 node_color <- c("#E69F00", "#56B4E9", "darkgrey", "#F0E442", "#009E73", "#9999CC", "#E34234")
 
-wdir = "/Users/mm2842/p_transcriptionfactors/Figures/Data/"
+wdir = file.path(DATA_DIR, "")
 modnodes <- read.csv(paste0(wdir,"module_as_network_NODES.csv"), header=T, as.is=T)
 modnodes$family <- stringr::str_replace(modnodes$family,"/","\n")
 modlings <- read.csv(paste0(wdir,"module_as_network_EDGES.csv"), header=T, as.is=T)
@@ -290,7 +302,7 @@ Next, we sought to determine if topological modularity could be related with fun
 ```{r, echo=FALSE}
 #Fig 3D
 #require stringr
-modules_GO <- read.delim("/Users/mm2842/p_transcriptionfactors/Figures/Data/modules_GO_terms_BP.tsv", sep="\t", header = TRUE)
+modules_GO <- read.delim(file.path(DATA_DIR, "modules_GO_terms_BP.tsv"), sep="\t", header = TRUE)
 modules_GO$plotval <- -1 * log10(modules_GO$p.value)
 modules_GO$Description = stringr::str_wrap(modules_GO$Description, width = 20)
 

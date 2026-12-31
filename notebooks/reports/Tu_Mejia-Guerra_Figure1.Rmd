@@ -4,6 +4,18 @@ output: html_notebook
 editor_options: 
   chunk_output_type: inline
 ---
+
+```{r setup, echo=FALSE}
+# Paths used to be absolute (/Users/mm2842/...). They are now relative to this
+# notebook, which lives in notebooks/reports/ of the repository.
+#
+# DATA_DIR holds the tables and .RData files the figures read. The data is not
+# tracked in this repository (see data/.gitignore): point TF_BINDING_DATA at the
+# folder where you keep it, or drop the files into data/ at the repository root.
+DATA_DIR <- Sys.getenv("TF_BINDING_DATA", unset = file.path("..", "..", "data"))
+PNG_DIR <- "png_files"
+OUTPUT_DIR <- Sys.getenv("TF_BINDING_OUTPUT", unset = file.path("..", "..", "output"))
+```
 Here we present a large collection of non-coding functional elements in the maize genome that includes accessible chromatin regions, and to the best of our knowledge, the largest inventory for in-vivo transcription factors (TF) binding profiles in plants (Fig 1A).
 
 ```{r, echo=FALSE}
@@ -31,7 +43,7 @@ getmode <- function(v) {
 ```
 
 ### Figure 1A
-#![Here is figure 1A](/Users/mm2842/p_transcriptionfactors/Figures/R_notebooks/png_files/Figure1A_cartoon.png)
+#![Here is figure 1A](png_files/Figure1A_cartoon.png)
 ```{r, echo=FALSE}
 #cartoon summarizing the paper - visual abstract
 ```
@@ -48,7 +60,7 @@ In brief, peaks were called with SPP [2], followed by the irreproducibility disc
 Peaks from different TFs were clustered based on their summit positions resulting in 144,890 non-overlapping binding loci, corresponding to ~2% of the maize genome (Supplementary figure 2). 
 
 ```{r, echo=FALSE}
-TF_binding_all_files <- "/Users/mm2842/Box/p_transcriptionfactors/Figures/Data/all_reproducible_peaks_sorted.bed"
+TF_binding_all_files <- file.path(DATA_DIR, "all_reproducible_peaks_sorted.bed")
 TF_binding_df <- read.delim(TF_binding_all_files, stringsAsFactors=FALSE, quote="", header=FALSE)
 colnames(TF_binding_df) <- c("chr","start","end","Zmtfid","score","strand")
 TF_count_peaks <- TF_binding_df %>% group_by(Zmtfid) %>% summarise(peaks=n())
@@ -158,20 +170,20 @@ Considering only regions that did not overlap with gene bodies, the distribution
 ### Figure 1C-D - Distribution regulatory regions that are non-overlapping with gene bodies, as a function of gene distance
 ```{r, echo=FALSE}
 #Read file with distances between genes
-genes2genes_distance_file <- "/Users/mm2842/p_transcriptionfactors/Figures/Data/Zm_intergenic_sorted.txt"
+genes2genes_distance_file <- file.path(DATA_DIR, "Zm_intergenic_sorted.txt")
 genes2genes_distance <- read.delim(genes2genes_distance_file, stringsAsFactors=FALSE, quote="", header=FALSE)
 colnames(genes2genes_distance) <- c("length_IRG")
 genes2genes_distance_plot <- genes2genes_distance %>% dplyr::filter(length_IRG > 0)
 
 #Read file with distances from overlapping TF binding loci to genes
-TF_binding_loci2genes_file <- "/Users/mm2842/p_transcriptionfactors/Figures/Data/TF_biding_loci_closest_gene_all.tsv"
+TF_binding_loci2genes_file <- file.path(DATA_DIR, "TF_biding_loci_closest_gene_all.tsv")
 TF_binding2genes <- read.delim(TF_binding_loci2genes_file, stringsAsFactors=FALSE, quote="")
 TF_binding2genes$abs_distance <- abs(TF_binding2genes$distance)
 TF_binding2genes_avg_distance <- TF_binding2genes %>% group_by(peak_id) %>% summarise(avg_distance=mean(abs_distance))
 TF_binding2genes_plot <- TF_binding2genes_avg_distance %>% dplyr::filter(avg_distance > 0)
 
 #Read file with distances from overlapping ATAC-seq peaks to genes
-ATACseq_peaks2genes_file <- "/Users/mm2842/p_transcriptionfactors/Figures/Data/ATAC-seq_MC_open_regions_closest_gene_all.tsv"
+ATACseq_peaks2genes_file <- file.path(DATA_DIR, "ATAC-seq_MC_open_regions_closest_gene_all.tsv")
 ATACseq_peaks2genes <- read.delim(ATACseq_peaks2genes_file, stringsAsFactors=FALSE, quote="")
 ATACseq_peaks2genes$abs_distance <- abs(ATACseq_peaks2genes$distance)
 ATACseq_peaks2genes_avg_distance <- ATACseq_peaks2genes %>% dplyr::group_by(peak_id) %>% dplyr::summarise(avg_distance=mean(abs_distance))
@@ -227,13 +239,13 @@ ggarrange(fig1C_SZ, labels = c("1C"))
 
 ```{r, echo=FALSE}
 #Read file with distances between genes
-genes2genes_distance_file <- "/Users/mm2842/p_transcriptionfactors/Figures/Data/Zm_intergenic_sorted.txt"
+genes2genes_distance_file <- file.path(DATA_DIR, "Zm_intergenic_sorted.txt")
 genes2genes_distance <- read.delim(genes2genes_distance_file, stringsAsFactors=FALSE, quote="", header=FALSE)
 colnames(genes2genes_distance) <- c("length_IRG")
 genes2genes_distance_plot <- genes2genes_distance %>% dplyr::filter(length_IRG > 0)
 
 #Read file with distances from overlapping peaks to genes
-ATACseq_peaks2genes_file <- "/Users/mm2842/p_transcriptionfactors/Figures/Data/ATAC-seq_MC_open_regions_closest_gene_all.tsv"
+ATACseq_peaks2genes_file <- file.path(DATA_DIR, "ATAC-seq_MC_open_regions_closest_gene_all.tsv")
 ATACseq_peaks2genes <- read.delim(ATACseq_peaks2genes_file, stringsAsFactors=FALSE, quote="")
 ATACseq_peaks2genes$abs_distance <- abs(ATACseq_peaks2genes$distance)
 ATACseq_peaks2genes_avg_distance <- ATACseq_peaks2genes %>% dplyr::group_by(peak_id) %>% dplyr::summarise(avg_distance=mean(abs_distance))
@@ -267,7 +279,7 @@ ggarrange(fig1C, fig1D, labels = c("1C", "1D"))
 Layering ATAC-seq and ChIP-seq data further confirmed that TF peaks and open chromatin overlap, with a non-random relationship (H0: 10000 sets of randomly positioned loci, P-value < 10-5) (Supplementary figure 3). 
 ```{r echo=FALSE}
 #Supplementary figure 3
-#load("/Users/mm2842/p_transcriptionfactors/Figures/Data/empirical_null_10k.RData")
+#load(file.path(DATA_DIR, "empirical_null_10k.RData"))
 
 mean_plus_two_sigma = mean(empirical_null_10k$numOverlaps)+2*(sd(empirical_null_10k$numOverlaps))
 fontsize=25
@@ -297,7 +309,7 @@ ggarrange(ATACse_binding_loci_relation_plot, labels = c("Supplementary figure 3"
 From the total set of TF peaks, 64% were overlapping with open chromatin regions, with a median value of 74% (IQR~25-75~ 64%-87%) of the total peaks for a given TF (Supplementary figure 4). 
 
 ```{r, echo=FALSE}
-summary_tf_peaks_rel_ACRs <- "/Users/mm2842/p_transcriptionfactors/Figures/Data/count_TF_peaks_overlapping_ATAC-seq.tsv"
+summary_tf_peaks_rel_ACRs <- file.path(DATA_DIR, "count_TF_peaks_overlapping_ATAC-seq.tsv")
 df_tf_peaks_rel_ACRs <- read.delim(summary_tf_peaks_rel_ACRs, stringsAsFactors=FALSE, quote="", header=FALSE)
 colnames(df_tf_peaks_rel_ACRs) <- c("TF","in_ACR")
 
@@ -336,7 +348,7 @@ For open chromatin regions, 98% overlap with at least one TF (mode=5, median=19 
 
 ### Distribution of open chromatin regions non-overlapping with gene bodies, as a function of gene distance
 ```{r, echo=FALSE}
-TF_occupancy_ATAC_seq_MC <- read.delim("/Users/mm2842/p_transcriptionfactors/Figures/Data/TF_summits_occupancy_ATAC_seq_MC_MM2019_filter_unbound.tsv", quote="", stringsAsFactors=FALSE)
+TF_occupancy_ATAC_seq_MC <- read.delim(file.path(DATA_DIR, "TF_summits_occupancy_ATAC_seq_MC_MM2019_filter_unbound.tsv"), quote="", stringsAsFactors=FALSE)
 colnames(TF_occupancy_ATAC_seq_MC) <- c("ACR","tfid")
 ACRs_TF_count <- TF_occupancy_ATAC_seq_MC %>% group_by(ACR) %>% summarise(unique_TFs = n_distinct(tfid))
 ACRs_TF_count$cumulative <- cumsum(ACRs_TF_count$unique_TFs/sum(ACRs_TF_count$unique_TFs))

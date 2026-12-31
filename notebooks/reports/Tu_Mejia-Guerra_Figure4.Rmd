@@ -5,6 +5,18 @@ editor_options:
   chunk_output_type: inline
 ---
 
+```{r setup, echo=FALSE}
+# Paths used to be absolute (/Users/mm2842/...). They are now relative to this
+# notebook, which lives in notebooks/reports/ of the repository.
+#
+# DATA_DIR holds the tables and .RData files the figures read. The data is not
+# tracked in this repository (see data/.gitignore): point TF_BINDING_DATA at the
+# folder where you keep it, or drop the files into data/ at the repository root.
+DATA_DIR <- Sys.getenv("TF_BINDING_DATA", unset = file.path("..", "..", "data"))
+PNG_DIR <- "png_files"
+OUTPUT_DIR <- Sys.getenv("TF_BINDING_OUTPUT", unset = file.path("..", "..", "output"))
+```
+
 ```{r, echo=FALSE}
 pacman::p_load('dplyr', 'tidyr', 'gapminder',
                'ggplot2',  'ggalt',
@@ -38,7 +50,7 @@ sessionInfo()
 ```
 Next, we assayed the potential for predicting individual TF binding using either sequence information, or co-localization information (Fig 1A). To model TF binding from sequence we applied a machine learning approach (i.e., “bag-of-k-mers”, [1]) to discriminate TF binding regions from other regions in the genome, which resulted in reliable models for all the TFs (5 fold cross-validation, average accuracy for each TF > 70%, Supplementary figure 11). 
 ```{r}
-accuracy_preds <- read.delim("/Users/mm2842/p_transcriptionfactors/Figures/Data/bok_accuracy.txt", quote="", stringsAsFactors=FALSE)
+accuracy_preds <- read.delim(file.path(DATA_DIR, "bok_accuracy.txt"), quote="", stringsAsFactors=FALSE)
 colnames(accuracy_preds) <- c("accuracy")
 fontsize=18
 histogram_bok_accuracy <- ggplot(accuracy_preds, aes(x = accuracy)) +
@@ -78,7 +90,7 @@ library(ggtree)
 library(treeio)
 
 #collect average weights from the 5X cross-validation
-load("/Users/mm2842/p_transcriptionfactors/Figures/Data/kmer_weights_df.RData")
+load(file.path(DATA_DIR, "kmer_weights_df.RData"))
 
 # Dissimilarity matrix
 sp_dist <- as.dist(1-cor(t(kmer_weights_df), method="spearman"))
@@ -109,7 +121,7 @@ hctree <- ggtree(treePhylo, layout = "circular", size =1) +
   geom_tiplab2(size=2, hjust = -0.2) + 
   geom_tippoint(col = cluster_color_colors, size =3)
 
-#save("hctree", file = "/Users/mm2842/p_transcriptionfactors/Figures/Data/TF_HC_ggtree.Rdata"))
+#save("hctree", file = file.path(DATA_DIR, "TF_HC_ggtree.Rdata")))
 #plot(as.phylo(hcd), type = "fan", cex = 0.9, tip.color=cluster_color_colors, font=2, lwd=10)
 
 ggpubr::ggarrange(hctree,
@@ -121,7 +133,7 @@ ggpubr::ggarrange(hctree,
 This observation prompted us to evaluate conservation of TF sequence preferences across species, as TFs families are well conserved across the plant lineage. Using top predictive k-mers for each TF, we examined their similarity to Arabidopsis PWMs[2]. After removal of families that did not have counterpart (or were poorly represented), in the Arabidopsis collection, 50 out of 81 (61%) of the evaluated TFs preferentially matched PWMs to their corresponding family in Arabidopsis (Fig 4B) (TOMTOM (*missing citation*) p-value < 0.001). At family level, we identified 11 out of 14 families that show overall sequence conservation, with >= 50% of their members binding to sequences alike to their Arabidopsis counterpart (Fig 4B).
 ```{r, echo=FALSE, warning=FALSE, message=FALSE}
 #Fig 4B - Sequence model
-load("/Users/mm2842/p_transcriptionfactors/Figures/Data/Zm_family_conservation_arabidopsis.Rdata")
+load(file.path(DATA_DIR, "Zm_family_conservation_arabidopsis.Rdata"))
 Zm_Ath_similarity <- ggplot() + 
   geom_bar(aes(y = percentage, x = family, fill = match.with.Arabidopsis), data = Zm_family_conservation, stat="identity") +
   bbc_style() + 
@@ -156,14 +168,14 @@ To model TF binding from co-localization, we adopted a machine learning approach
 #the similarities and differences between contexts in terms of the RI of various TFs. 
 #Looking the RIM matrix we can identify broad compositional similarities and differences of focus-factor contexts.
 
-load("/Users/mm2842/Documents/p_maize_TFs/encode_pipeline/aggregate_rulefit_results/summary_tf.RData")
+load(file.path(DATA_DIR, "summary_tf.RData"))
  #rows are partner_tfs and cols are focus_factors
 temp_RIM <- summary_tf %>% dplyr::inner_join(id_table, by = "Zmtfid") %>% select(-matches("tfid")) %>% select(-matches("TF_Family")) %>% select(-matches("AGPv4_id")) %>% select(-matches("Zmtfid")) %>% select(-matches("ZmTF_No")) %>% select(-matches("code_name"))
 rownames(temp_RIM) <- temp_RIM$tf_name
 #head(temp_RIM, 2)
 temp_RIM <- temp_RIM %>% select(-matches("tf_name"))
 RImat <- as.matrix(temp_RIM)
-load("/Users/mm2842/p_transcriptionfactors/Figures/Data/RI_matrix.RData")
+load(file.path(DATA_DIR, "RI_matrix.RData"))
 
 #transpose of the matrix to get rows as focus_factors and columns as partners
 RIM.heatmap <- heatmap.2(t(RImat),
@@ -224,7 +236,7 @@ big_2data = do.call(rbind, datalist)
 # factor from all focus-factor contexts. 
 # Visualize the histogram as the distribution of ‘combinatorial potentials’ 
 
-load("/Users/mm2842/p_transcriptionfactors/Figures/Data/averageRI_values.RData")
+load(file.path(DATA_DIR, "averageRI_values.RData"))
 histogram_heat <- ggplot(average.RI_df) +
   geom_histogram(aes(x = avg.RI, fill = ..x..), bins=20, size = 0.1) +
   scale_fill_gradient2(low="#FFFFCC", mid="#FEB24C", high="#BD0026", midpoint=40,
@@ -245,7 +257,7 @@ histogram_heat <- ggplot(average.RI_df) +
 ```
 
 ```{r, echo=FALSE}
-load("/Users/mm2842/p_transcriptionfactors/Figures/Data/averageRI_values.RData")
+load(file.path(DATA_DIR, "averageRI_values.RData"))
 fontsize = 18#25
 histogram_RI <- ggplot(average.RI_df) +
   geom_histogram(bins = 20, aes(x = avg.RI), color="black", fill = "grey", size = 0.1) +
@@ -269,7 +281,7 @@ ggpubr::ggarrange(histogram_RI,
 In addition, we derived a differential importance (DI) score for each TF, that describe how the RI changes between subsets of peaks (i.e., genic proximal and distal) (Supplementary figure 13), and calculated the average DI to score genome-wide bias (Fig 4D).  
 ### Supplementary figure 14
 ```{r, echo=FALSE, warning=FALSE, message=FALSE}
-load("/Users/mm2842/p_transcriptionfactors/Figures/Data/diffvi_matrix.RData")
+load(file.path(DATA_DIR, "diffvi_matrix.RData"))
 rampColscol <- colorRampPalette(brewer.pal(10, "PiYG"))(256)
 diff.vi.heatmap <- heatmap.2(mat_diffvi,
                              Rowv = F, 
@@ -293,7 +305,7 @@ diff.vi.heatmap <- heatmap.2(mat_diffvi,
 ```
 
 ```{r}
-load("/Users/mm2842/p_transcriptionfactors/Figures/Data/diffvi_matrix.RData")
+load(file.path(DATA_DIR, "diffvi_matrix.RData"))
 #average.diffvi <- colMeans(mat_diffvi, na.rm = TRUE)
 #average.diffvi_df <- data.frame(tf=names(average.diffvi), avg.diffvi=unname(average.diffvi))
 fig4D <- ggplot(average.diffvi_df) +

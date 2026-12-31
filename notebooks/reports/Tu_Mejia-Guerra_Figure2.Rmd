@@ -5,6 +5,18 @@ editor_options:
   chunk_output_type: inline
 ---
 
+```{r setup, echo=FALSE}
+# Paths used to be absolute (/Users/mm2842/...). They are now relative to this
+# notebook, which lives in notebooks/reports/ of the repository.
+#
+# DATA_DIR holds the tables and .RData files the figures read. The data is not
+# tracked in this repository (see data/.gitignore): point TF_BINDING_DATA at the
+# folder where you keep it, or drop the files into data/ at the repository root.
+DATA_DIR <- Sys.getenv("TF_BINDING_DATA", unset = file.path("..", "..", "data"))
+PNG_DIR <- "png_files"
+OUTPUT_DIR <- Sys.getenv("TF_BINDING_OUTPUT", unset = file.path("..", "..", "output"))
+```
+
 ```{r, echo=FALSE, warning=FALSE, message=FALSE}
 pacman::p_load('dplyr', 'tidyr', 'gapminder',
                'ggplot2',  'ggalt',
@@ -111,7 +123,7 @@ plot_overlap_TF_phenotype <- function(phenoidx, tf_id) {
   gwas_df$p_fdr <- p.adjust(gwas_df$p_lrt, method = "BH", n = nrow(gwas_df))
   
   #Read the peask file
-  all_peaks <- read.delim("/Users/mm2842/Documents/p_maize_TFs/IDR_001_freeze/IDR_001/all_reproducible_peaks_sorted.bed", quote="", stringsAsFactors=FALSE, header=TRUE)
+  all_peaks <- read.delim(file.path(DATA_DIR, "all_reproducible_peaks_sorted.bed"), quote="", stringsAsFactors=FALSE, header=TRUE)
   #Get ranges of peaks for a TF
   peaks_df <- peakbeds_to_granges(all_peaks, tf_id)
   
@@ -149,7 +161,7 @@ plot_overlap_TF_phenotype <- function(phenoidx, tf_id) {
 ```
 TF binding sites are key determinants of transcriptional regulation, and should harbor low sequence diversity, as well as to preferentially overlap with functional variation. We examined the conservation of the TF binding regions by assessing the overall nucleotide diversity represented in the maize HapMap [1] while controlling for the overall SNP density in function to the distance of TF’s peak summit (Fig 2A). The result confirmed that sequence variation is indeed reduced, with variation decreasing in proximity of TF’s peak summit.
 ```{r, echo=FALSE, warning=FALSE, message=FALSE}
-#load("/Users/mm2842/p_transcriptionfactors/Figures/Data/snpDensity_andBinCountData.RData")
+#load(file.path(DATA_DIR, "snpDensity_andBinCountData.RData"))
 zLim = 1000
 Fig2A <- ggplot(subset(snpDensityDistToSummitFull_summ, DistToSummit >= -zLim & DistToSummit <= zLim)) +
   geom_line(aes(DistToSummit, meanSnpDen)) + geom_line(aes(DistToSummit, meanSnpDen), col= "red", data = subset(snpDensityDistToSummitFull_summ_windowed, DistToSummit >= -zLim & DistToSummit <= zLim))  + 
@@ -190,7 +202,7 @@ sample_size <- 12257647
 
 ```{r, echo=FALSE, warning=FALSE, message=FALSE}
 
-peaks_tf_enrichment <- read.delim("/Users/mm2842/p_transcriptionfactors/Figures/Data/peaks_tf_enrichment.tsv", quote="", stringsAsFactors=FALSE)
+peaks_tf_enrichment <- read.delim(file.path(DATA_DIR, "peaks_tf_enrichment.tsv"), quote="", stringsAsFactors=FALSE)
 
 #Prepare data
 dumbbell_df <- peaks_tf_enrichment %>%
@@ -226,7 +238,7 @@ We found twofold enrichment of eQTLs around TF binding loci (95% credible interv
 #insert here the supplemetary figure generated with python code
 ```
 ### Supplementary figure 5
-#![Here is Supplementary figure 1](/Users/mm2842/p_transcriptionfactors/Figures/R_notebooks/png_files/Supplementary_notebook_2_eqtls.png)
+#![Here is Supplementary figure 1](png_files/Supplementary_notebook_2_eqtls.png)
 At the level of individual TFs, we confirmed the trend observed for the whole set, with TFs enriched more than intronic regions and similar to the observed enrichment in 5’UTRs (Supplementary figure 2, supplementary table X). 
 ```{r, echo=FALSE, warning=FALSE, message=FALSE}
 ## eqtl enrichment - histogram
@@ -262,7 +274,7 @@ To assess the relationship between TF binding and complex trait variation, we ca
 ```{r, echo=FALSE, warning=FALSE, message=FALSE}
 #Fig 2C TF sites show GWAS enrichment
 library(reshape)
-binding_loci_gwas_enrichment <- read.delim("/Users/mm2842/p_transcriptionfactors/Figures/Data/binding_loci_enrichment_results_all_regions.csv", quote="", stringsAsFactors=FALSE)
+binding_loci_gwas_enrichment <- read.delim(file.path(DATA_DIR, "binding_loci_enrichment_results_all_regions.csv"), quote="", stringsAsFactors=FALSE)
 binding_loci_gwas_enrichment$p_val <- -1 * log10(binding_loci_gwas_enrichment$p.value)
 binding_loci_gwas_enrichment$prop_hits <- binding_loci_gwas_enrichment$Sample_hits/binding_loci_gwas_enrichment$Population_hits
 binding_loci_gwas_enrichment$prop_snps <- binding_loci_gwas_enrichment$Sample_size/binding_loci_gwas_enrichment$Population_size
@@ -300,7 +312,7 @@ The analyses of individual TFs in comparison to nearby regions, revealed that a 
 ```{r, echo=FALSE, warning=FALSE, message=FALSE}
 ## GWAS enrichment histograms for each phenotype
 phenotypes = c("LeafAngle","LeafWidth","DAS","DAT","Fructose","Malate","Nitrate")
-results_gwas_enrichment <- read.delim("/Users/mm2842/Documents/p_maize_TFs/GWAS/GWAS_enrichment_all_phenotypes.tsv", quote="", stringsAsFactors=FALSE, header=FALSE)
+results_gwas_enrichment <- read.delim(file.path(DATA_DIR, "GWAS_enrichment_all_phenotypes.tsv"), quote="", stringsAsFactors=FALSE, header=FALSE)
 colnames(results_gwas_enrichment) <- c("pheno","tf","y_midpoint","ylow","yend")
 results_gwas_enrichment$gap <- results_gwas_enrichment$yend -  results_gwas_enrichment$ylow
 tf_gwas_CI95_dumbell <- results_gwas_enrichment %>% dplyr::filter(pheno %in% phenotypes) %>% dplyr::filter(tf %ni% "introns")
@@ -400,7 +412,7 @@ Examination of the TFs enriched in GWAS hits for days after anthesis (DAT), and 
 #For a group of regulators to collect variants that overlap with peaks without having to subset the data in advance
 flowering_time_reg <- c("ZmTF202","ZmTF170","ZmTF103","ZmTF161","ZmTF89","ZmTF91")
 #Read the peask file
-all_peaks <- read.delim("/Users/mm2842/Documents/p_maize_TFs/IDR_001_freeze/IDR_001/all_reproducible_peaks_sorted.bed", quote="", stringsAsFactors=FALSE, header=TRUE)
+all_peaks <- read.delim(file.path(DATA_DIR, "all_reproducible_peaks_sorted.bed"), quote="", stringsAsFactors=FALSE, header=TRUE)
 
 for (phenoidx in c("DAT")) {
   gwas_df <- read.delim(paste0("~/Documents/p_maize_TFs/GWAS/",phenoidx,"_gwas_nam.tsv"),
@@ -477,7 +489,7 @@ Fig2D <- ggplot(don, aes(x=BPcum, y=-log10(p_lrt))) +
 ```
 
 ```{r, echo=FALSE, warning=FALSE, message=FALSE}
-ggsave(paste0("/Users/mm2842/p_transcriptionfactors/Figures/R_notebooks/png_files/Manhattan_",phenoidx,".png"), Fig2D)
+ggsave(paste0(file.path(PNG_DIR, "Manhattan_"),phenoidx,".png"), Fig2D)
 
 ggarrange(Fig2D,  labels = c("2D"))
 ``` 
